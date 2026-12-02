@@ -11,6 +11,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { categoryLabel, EXPENSE_CATEGORIES, isExpenseCategory } from './categories.ts';
 import type { MoneyDb, NewOperation, Operation } from './db.ts';
 import { parseRubles } from './money.ts';
+import type { Moderator } from './moderation.ts';
 import { verifyPassword } from './password.ts';
 
 const COOKIE = 'mc_session';
@@ -30,6 +31,8 @@ function originHost(origin: string): string | null {
 
 export interface AdminOptions {
   passwordHash: string | null;
+  /** Чтобы показать в админке, какие сообщения автофильтр изменил. */
+  moderator?: Moderator;
   /** Кому сообщить об изменениях (страница и оверлеи в реальном времени). */
   onOperationAdded?: (op: Operation) => void;
   onOperationsChanged?: () => void;
@@ -133,7 +136,14 @@ export function registerAdmin(app: FastifyInstance, db: MoneyDb, opts: AdminOpti
       summary: db.getSummary(),
       operations: db
         .listOperations(req.query.limit, req.query.offset)
-        .map((op) => ({ ...op, categoryLabel: categoryLabel(op.category) })),
+        .map((op) => ({
+          ...op,
+          categoryLabel: categoryLabel(op.category),
+          // true, если зрители видят не оригинал, а очищенный текст
+          filtered:
+            opts.moderator !== undefined &&
+            (opts.moderator.show(op.message) !== op.message || opts.moderator.show(op.donorName) !== op.donorName),
+        })),
     }),
   );
 

@@ -10,17 +10,18 @@ import type { AdminGuard } from './admin.ts';
 import { categoryLabel } from './categories.ts';
 import type { MoneyDb, Operation } from './db.ts';
 import type { LiveHub } from './live.ts';
+import type { Moderator } from './moderation.ts';
 
 const TOKEN_KEY = 'overlay_token';
 
 /** Что получает оверлей о новой операции. Только то, что можно показать на стриме. */
-export function toOverlayEvent(op: Operation) {
+export function toOverlayEvent(op: Operation, moderator: Moderator) {
   return {
     type: op.kind,
     id: op.id,
     amount: op.amount,
-    name: op.kind === 'donation' ? (op.donorName ?? 'Аноним') : null,
-    message: op.hidden ? null : op.message,
+    name: op.kind === 'donation' ? (moderator.show(op.donorName) ?? 'Аноним') : null,
+    message: op.hidden ? null : moderator.show(op.message),
     category: op.category,
     categoryLabel: categoryLabel(op.category),
   };
@@ -30,10 +31,12 @@ export function toOverlayEvent(op: Operation) {
 export class Announcer {
   readonly #db: MoneyDb;
   readonly #hub: LiveHub;
+  readonly #moderator: Moderator;
 
-  constructor(db: MoneyDb, hub: LiveHub) {
+  constructor(db: MoneyDb, hub: LiveHub, moderator: Moderator) {
     this.#db = db;
     this.#hub = hub;
+    this.#moderator = moderator;
   }
 
   summaryEvent() {
@@ -41,7 +44,8 @@ export class Announcer {
   }
 
   operationAdded(op: Operation): void {
-    this.#hub.publish('overlay', toOverlayEvent(op));
+    // Скрытое до проверки сообщение не показываем алертом вовсе — только меняем баланс.
+    if (!(op.hidden && op.message)) this.#hub.publish('overlay', toOverlayEvent(op, this.#moderator));
     this.changed();
   }
 

@@ -216,6 +216,42 @@ a.btn {
   color: var(--minus);
 }
 
+/* ── Приём донатов ───────────────────────────────────── */
+
+.providers__line {
+  margin: 0.6rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+.providers__line .card__hint {
+  margin: 0;
+}
+.status-dot {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  vertical-align: 0.05em;
+}
+.status-dot--ok {
+  background: var(--plus);
+  box-shadow: 0 0 8px var(--plus);
+}
+.status-dot--bad {
+  background: var(--minus);
+  box-shadow: 0 0 8px var(--minus);
+}
+.status-dot--off {
+  background: var(--ink-faint);
+}
+.providers__unparsed {
+  margin: 0.75rem 0 0;
+  padding-left: 1.2rem;
+  color: var(--minus);
+  font-size: 0.9rem;
+}
+
 /* ── Оверлеи ─────────────────────────────────────────── */
 
 .overlays {

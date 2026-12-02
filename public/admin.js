@@ -56,11 +56,27 @@ function showLogin(message = '') {
   $('loginForm').password.focus();
 }
 
+// Когда что-то меняется (например, пришёл донат из CloudTips), таблица обновляется сама.
+let live;
+let liveTimer;
+function listenForChanges() {
+  if (live) return;
+  live = new EventSource('/api/live');
+  live.onmessage = () => {
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(() => {
+      loadOperations().catch(() => {});
+      loadProviders().catch(() => {});
+    }, 300);
+  };
+}
+
 async function showAdmin() {
   $('loginView').hidden = true;
   $('adminView').hidden = false;
   $('logout').hidden = false;
-  await Promise.all([loadCategories(), loadOperations(), loadOverlays()]);
+  listenForChanges();
+  await Promise.all([loadCategories(), loadOperations(), loadOverlays(), loadProviders()]);
 }
 
 $('loginForm').addEventListener('submit', async (event) => {
@@ -185,6 +201,7 @@ async function loadOperations() {
         what.append(el('span', op.hidden ? 'ops__hidden' : null, op.message));
       }
       if (op.hidden) what.append(el('span', 'ops__badge', 'скрыто'));
+      if (op.filtered) what.append(el('span', 'ops__badge', 'фильтр'));
       if (op.source !== 'manual') what.append(el('span', 'ops__badge', op.source));
     } else {
       what.textContent = op.message ?? '—';
@@ -234,6 +251,44 @@ async function removeOperation(op) {
     await loadOperations();
   } catch (err) {
     toast(err.message);
+  }
+}
+
+// ── Приём донатов ──────────────────────────────────────
+
+const MODERATION_TEXT = {
+  filter: 'Автофильтр: ссылки и мат в именах и сообщениях заменяются, остальное показывается сразу.',
+  hold: 'Ручная модерация: сообщения со ссылками или матом скрыты, пока вы не нажмёте «Показать».',
+  off: 'Автофильтр выключен: имена и сообщения показываются как есть.',
+};
+
+async function loadProviders() {
+  const { cloudtips, moderation } = await api('GET', '/api/admin/providers');
+  const line = $('cloudtipsStatus');
+  line.replaceChildren();
+
+  let dot = 'off';
+  let text = 'CloudTips не подключён: задайте CLOUDTIPS_WIDGET на сервере. Донаты можно вносить вручную.';
+  if (cloudtips?.enabled && cloudtips.connected) {
+    dot = 'ok';
+    text = 'CloudTips: подключено, донаты приходят автоматически';
+  } else if (cloudtips?.enabled) {
+    dot = 'bad';
+    text = `CloudTips: нет связи, переподключаемся… ${cloudtips.lastError ? `(${cloudtips.lastError})` : ''}`;
+  }
+  line.append(el('span', `status-dot status-dot--${dot}`), document.createTextNode(text));
+  if (cloudtips?.lastEventAt) {
+    line.append(el('span', 'card__hint', ` · последнее уведомление ${dateTime.format(new Date(cloudtips.lastEventAt))}`));
+  }
+  $('moderationStatus').textContent = MODERATION_TEXT[moderation] ?? '';
+
+  const unparsed = $('unparsed');
+  unparsed.replaceChildren();
+  unparsed.hidden = !cloudtips?.unparsed?.length;
+  for (const item of cloudtips?.unparsed ?? []) {
+    unparsed.append(
+      el('li', null, `Не распознан, внесите вручную: «${item.title}» (${dateTime.format(new Date(item.at))})`),
+    );
   }
 }
 

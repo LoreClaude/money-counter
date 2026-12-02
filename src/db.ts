@@ -35,6 +35,7 @@ export interface NewOperation {
   source?: string;
   externalId?: string | null;
   createdAt?: string;
+  hidden?: boolean;
 }
 
 export interface LeaderboardEntry {
@@ -141,8 +142,8 @@ export class MoneyDb {
     }
     const row = this.#db
       .prepare(
-        `INSERT INTO operations (kind, amount, donor_name, message, category, source, external_id, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))
+        `INSERT INTO operations (kind, amount, donor_name, message, category, source, external_id, hidden, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))
          ON CONFLICT DO NOTHING
          RETURNING *`,
       )
@@ -154,6 +155,7 @@ export class MoneyDb {
         op.category ?? null,
         op.source ?? 'manual',
         op.externalId ?? null,
+        op.hidden ? 1 : 0,
         op.createdAt ?? null,
       );
     return row ? toOperation(row) : null;

@@ -10,6 +10,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { registerAdmin } from './admin.ts';
 import type { MoneyDb } from './db.ts';
 import { LiveHub } from './live.ts';
+import { Moderator } from './moderation.ts';
 import { Announcer, OverlayToken, registerOverlay } from './overlay.ts';
 import { getPublicState } from './public-view.ts';
 
@@ -24,6 +25,10 @@ export interface AppOptions {
   /** Общие хаб и «глашатай» событий: их же использует приём донатов от провайдера. */
   hub?: LiveHub;
   announcer?: Announcer;
+  /** Автомодерация имён и сообщений (по умолчанию — режим filter). */
+  moderator?: Moderator;
+  /** Состояние подключений к платёжным провайдерам — для админки. */
+  providerStatus?: () => Record<string, unknown>;
 }
 
 // Заголовки безопасности для всех ответов. Главный — Content-Security-Policy:
@@ -71,18 +76,22 @@ export async function buildApp(db: MoneyDb, opts: AppOptions = {}): Promise<Fast
 
   // Всё, что нужно публичной странице, одним запросом:
   // сводка, лента операций, таблица донатов и лидеры.
-  app.get('/api/state', async () => getPublicState(db));
+  const moderator = opts.moderator ?? new Moderator('filter');
+  app.get('/api/state', async () => getPublicState(db, moderator));
 
   const hub = opts.hub ?? new LiveHub();
-  const announcer = opts.announcer ?? new Announcer(db, hub);
+  const announcer = opts.announcer ?? new Announcer(db, hub, moderator);
   // Перед остановкой сервера закрываем «вечные» SSE-соединения, иначе он будет их ждать.
   app.addHook('preClose', async () => hub.close());
 
   const requireAdmin = registerAdmin(app, db, {
     passwordHash: opts.adminPasswordHash ?? null,
+    moderator,
     onOperationAdded: (op) => announcer.operationAdded(op),
     onOperationsChanged: () => announcer.changed(),
   });
+
+  app.get('/api/admin/providers', { onRequest: requireAdmin }, async () => opts.providerStatus?.() ?? {});
 
   registerOverlay(app, {
     db,

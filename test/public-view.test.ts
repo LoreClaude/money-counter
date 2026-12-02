@@ -47,3 +47,17 @@ test('донат без имени показывается как «Анони�
   await app.close();
   db.close();
 });
+
+test('на сайт уходит очищенный текст, в базе остаётся оригинал', async () => {
+  const db = new MoneyDb(':memory:');
+  db.addOperation({ kind: 'donation', amount: 100, donorName: 'мудак', message: 'заходи на casino.ru, сука' });
+  const app = await buildApp(db);
+  const state = (await app.inject({ method: 'GET', url: '/api/state' })).json();
+  assert.equal(state.donations[0].name, '***');
+  assert.equal(state.donations[0].message, 'заходи на [ссылка], ***');
+  assert.equal(state.leaderboard[0].name, '***');
+  assert.doesNotMatch(JSON.stringify(state), /casino|мудак|сука/);
+  assert.equal(db.listDonations()[0]?.message, 'заходи на casino.ru, сука');
+  await app.close();
+  db.close();
+});

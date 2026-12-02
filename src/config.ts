@@ -1,7 +1,9 @@
 // Настройки читаются из переменных окружения, а не хранятся в коде.
 // Так секреты (пароли, ключи) никогда не попадут в репозиторий.
 
+import { type ModerationMode, parseModerationMode } from './moderation.ts';
 import { isPasswordHash } from './password.ts';
+import { parseWidgetId } from './providers/cloudtips.ts';
 
 export interface Config {
   host: string;
@@ -15,6 +17,10 @@ export interface Config {
   backupKeep: number;
   /** Секретный токен оверлеев. null — сгенерировать и хранить в базе (меняется из админки). */
   overlayToken: string | null;
+  /** ID виджета уведомлений CloudTips. null — приём донатов из CloudTips выключен. */
+  cloudtipsWidgetId: string | null;
+  /** Режим автомодерации имён и сообщений. */
+  moderation: ModerationMode;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -36,6 +42,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     trustProxy: env.TRUST_PROXY === 'true',
     backupKeep: Math.max(0, Math.floor(Number(env.BACKUP_KEEP ?? 14)) || 0),
     overlayToken: overlayToken(env.OVERLAY_TOKEN),
+    cloudtipsWidgetId: parseWidgetId(env.CLOUDTIPS_WIDGET),
+    moderation: parseModerationMode(env.MODERATION),
   };
 }
 

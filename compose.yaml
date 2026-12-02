@@ -1,0 +1,36 @@
+# Docker Compose описывает, как запустить сервис: из чего собрать,
+# какие настройки передать, где хранить данные.
+#
+#   docker compose up -d --build   — собрать и запустить в фоне
+#   docker compose logs -f         — смотреть логи
+#   docker compose down            — остановить (данные сохранятся)
+
+services:
+  app:
+    build: .
+    image: money-counter
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Внутри контейнера слушаем все адреса, а наружу порт открыт
+      # только для самого сервера (127.0.0.1) — снаружи сайт видно через Caddy.
+      HOST: 0.0.0.0
+      PORT: 8767
+      DB_PATH: /data/money.db
+    ports:
+      - "127.0.0.1:${PUBLISH_PORT:-8767}:8767"
+    volumes:
+      - money-data:/data
+    # Дополнительная защита: файловая система контейнера только для чтения,
+    # никаких лишних привилегий.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  # Именованный том: база и бэкапы переживают пересборку и перезапуск контейнера.
+  money-data:

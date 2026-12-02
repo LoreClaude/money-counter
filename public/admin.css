@@ -1,0 +1,230 @@
+/* Дополнения к style.css для админки. */
+
+.admin {
+  padding-top: 2rem;
+  padding-bottom: 4rem;
+}
+
+.login {
+  max-width: 420px;
+  margin: 4rem auto;
+}
+
+.admin__summary {
+  margin-bottom: 1.5rem;
+}
+.admin__balance {
+  margin: 0;
+  font-family: var(--mega);
+  font-size: clamp(2.4rem, 7vw, 4rem);
+  line-height: 1;
+  color: #fff4cf;
+  text-shadow:
+    1px 1px 0 #e6c066,
+    2px 2px 0 #c99a3e,
+    3px 3px 0 #a37628,
+    0 0 30px rgb(230 182 79 / 0.3);
+}
+.admin__balance--negative {
+  color: #ffd9cf;
+  text-shadow: 1px 1px 0 #e08a74, 2px 2px 0 #b05a48, 0 0 30px rgb(239 143 122 / 0.4);
+}
+.admin__stats {
+  margin: 0.75rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--ink-dim);
+}
+
+/* ── Формы ───────────────────────────────────────────── */
+
+.form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.form--grid {
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+  align-items: end;
+}
+.field--wide {
+  grid-column: 1 / -1;
+}
+.field--submit {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+@media (max-width: 640px) {
+  .form--grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+.field[hidden] {
+  display: none;
+}
+.field__label {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.input {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: #0a0a0d;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+.input:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+select.input {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--gold) 50%),
+    linear-gradient(135deg, var(--gold) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 55%, calc(100% - 12px) 55%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  padding-right: 2.2rem;
+}
+.field--amount .input {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+
+.form__error {
+  min-height: 1.2em;
+  margin: 0;
+  color: var(--minus);
+  font-size: 0.9rem;
+}
+
+/* ── Кнопки ──────────────────────────────────────────── */
+
+.btn {
+  padding: 0.75rem 1.6rem;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f2c75c, var(--gold));
+  color: #1a1408;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  box-shadow: 0 0 20px rgb(230 182 79 / 0.35);
+  transition: transform 0.08s, box-shadow 0.15s;
+}
+.btn:hover {
+  box-shadow: 0 0 28px rgb(230 182 79 / 0.55);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.btn--ghost {
+  background: transparent;
+  color: var(--gold);
+  border: 1px solid var(--edge);
+  box-shadow: none;
+  padding: 0.45rem 1rem;
+}
+.btn--small {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.75rem;
+  border-radius: 8px;
+}
+.btn--danger {
+  color: var(--minus);
+  border-color: rgb(239 143 122 / 0.35);
+}
+
+/* ── Вкладки ─────────────────────────────────────────── */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.tab {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-dim);
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.tab[aria-selected='true'] {
+  background: rgb(230 182 79 / 0.14);
+  border-color: var(--gold);
+  color: var(--gold-2);
+}
+
+/* ── Таблица операций ────────────────────────────────── */
+
+.ops td {
+  vertical-align: middle;
+}
+.ops td:first-child,
+.ops td:nth-child(2) {
+  white-space: nowrap;
+}
+.ops .donations__message {
+  min-width: 14rem;
+}
+.ops__actions {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+.ops__amount--in {
+  color: var(--plus);
+}
+.ops__amount--out {
+  color: var(--minus);
+}
+.ops__hidden {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+.ops__badge {
+  margin-left: 0.4rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--minus);
+}
+
+/* ── Всплывающее сообщение ───────────────────────────── */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 2rem;
+  z-index: 10;
+  transform: translateX(-50%);
+  padding: 0.8rem 1.4rem;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: #16161c;
+  color: var(--ink);
+  font-family: var(--mono);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.5);
+}

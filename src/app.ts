@@ -1,0 +1,66 @@
+// Бэкенд — программа на сервере, которая хранит данные и отвечает браузеру.
+// Fastify — небольшой и быстрый веб-фреймворк для Node.js: описываем адреса
+// (маршруты) и что на них отвечать.
+
+import { fileURLToPath } from 'node:url';
+import fastifyCookie from '@fastify/cookie';
+import fastifyRateLimit from '@fastify/rate-limit';
+import fastifyStatic from '@fastify/static';
+import Fastify, { type FastifyInstance } from 'fastify';
+import { registerAdmin } from './admin.ts';
+import type { MoneyDb } from './db.ts';
+import { getPublicState } from './public-view.ts';
+
+const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
+
+export interface AppOptions {
+  logger?: boolean;
+  adminPasswordHash?: string | null;
+  trustProxy?: boolean;
+}
+
+// Заголовки безопасности для всех ответов. Главный — Content-Security-Policy:
+// браузер выполнит только наши собственные скрипты, даже если кто-то умудрится
+// подсунуть на страницу чужой код.
+const SECURITY_HEADERS = {
+  'content-security-policy':
+    "default-src 'self'; img-src 'self' data:; media-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'x-frame-options': 'DENY',
+} as const;
+
+export async function buildApp(db: MoneyDb, opts: AppOptions = {}): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: opts.logger ?? false,
+    trustProxy: opts.trustProxy ?? false,
+    bodyLimit: 16 * 1024,
+  });
+
+  app.addHook('onSend', async (_req, reply) => {
+    reply.headers(SECURITY_HEADERS);
+  });
+
+  // Ограничение частоты запросов: не больше 300 в минуту с одного адреса.
+  // Обычному зрителю хватит с запасом, а заваливать сервер запросами не выйдет.
+  await app.register(fastifyRateLimit, { max: 300, timeWindow: '1 minute' });
+  await app.register(fastifyCookie);
+
+  // Страница, скрипты и стили отдаются как обычные файлы из папки public.
+  await app.register(fastifyStatic, { root: PUBLIC_DIR });
+  app.get('/admin', (_req, reply) => reply.sendFile('admin.html'));
+
+  // Проверка «жив ли сервис» — пригодится для Docker и мониторинга.
+  app.get('/api/health', async () => ({ ok: true }));
+
+  // Сводка для счётчика: баланс, сколько пришло и сколько потрачено (в копейках).
+  app.get('/api/summary', async () => db.getSummary());
+
+  // Всё, что нужно публичной странице, одним запросом:
+  // сводка, лента операций, таблица донатов и лидеры.
+  app.get('/api/state', async () => getPublicState(db));
+
+  registerAdmin(app, db, { passwordHash: opts.adminPasswordHash ?? null });
+
+  return app;
+}

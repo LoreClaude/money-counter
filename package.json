@@ -1,0 +1,28 @@
+{
+  "name": "money-counter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Счётчик денег: публичный баланс канала, донаты и расходы",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/server.ts",
+    "start": "node src/server.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc",
+    "demo": "node scripts/seed-demo.ts && node --watch --env-file-if-exists=.env --env-file=demo.env src/server.ts",
+    "hash-password": "node scripts/hash-password.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/rate-limit": "^11.3.0",
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

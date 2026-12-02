@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Счётчик денег</title>
+    <meta name="description" content="Пока есть монетка — контенту быть. Открытый баланс, расходы и донаты." />
+    <link rel="preload" href="/fonts/archivo-black-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <!-- Лучи света на фоне: чистое оформление, к данным отношения не имеет -->
+    <div class="rays" aria-hidden="true">
+      <i class="rays__src"></i>
+      <i class="rays__beam rays__beam--a"></i>
+      <i class="rays__beam rays__beam--b"></i>
+      <i class="rays__beam rays__beam--c"></i>
+    </div>
+
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand__mark">◆</span> СЧЁТЧИК <span class="brand__accent">ДЕНЕГ</span></a>
+      <span class="live" id="updated">загрузка…</span>
+    </header>
+
+    <main class="page">
+      <section class="hero">
+        <p class="kicker">// осталось на кармане</p>
+        <div class="hero__row">
+          <h1 class="balance" id="balance">…</h1>
+          <span class="hero__tag" id="tag">ЖИВЁМ?</span>
+        </div>
+        <p class="hero__lead">Пока есть монетка — контенту быть</p>
+        <dl class="stats">
+          <div class="stat">
+            <dt>пришло</dt>
+            <dd class="stat__value stat__value--in" id="donated">…</dd>
+          </div>
+          <div class="stat">
+            <dt>потрачено</dt>
+            <dd class="stat__value stat__value--out" id="spent">…</dd>
+          </div>
+          <div class="stat">
+            <dt>донатов</dt>
+            <dd class="stat__value" id="donationCount">…</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card card--accent" id="lastDonation" hidden>
+        <p class="card__kicker">▸ последний донат</p>
+        <div class="last">
+          <div>
+            <h2 class="last__name" id="lastName"></h2>
+            <p class="last__meta" id="lastMeta"></p>
+            <p class="last__message" id="lastMessage"></p>
+          </div>
+          <p class="last__amount" id="lastAmount"></p>
+        </div>
+      </section>
+
+      <div class="grid">
+        <section class="card">
+          <h2 class="card__title">Лента операций</h2>
+          <p class="card__hint">пополнения и списания, новые сверху</p>
+          <ol class="feed" id="feed"></ol>
+        </section>
+
+        <section class="card">
+          <h2 class="card__title">Лидеры</h2>
+          <p class="card__hint">кто поддержал больше всех</p>
+          <ol class="leaders" id="leaders"></ol>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2 class="card__title">Донаты</h2>
+        <p class="card__hint">все пополнения и сообщения</p>
+        <div class="table-wrap">
+          <table class="donations">
+            <thead>
+              <tr>
+                <th scope="col">Имя</th>
+                <th scope="col">Сообщение</th>
+                <th scope="col" class="num">Донат</th>
+                <th scope="col" class="num">Когда</th>
+              </tr>
+            </thead>
+            <tbody id="donations"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">// данные обновляются автоматически</footer>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

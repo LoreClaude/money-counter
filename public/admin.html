@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Админка · Счётчик денег</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/admin.css" />
+  </head>
+  <body>
+    <div class="rays" aria-hidden="true">
+      <i class="rays__src"></i>
+      <i class="rays__beam rays__beam--a"></i>
+      <i class="rays__beam rays__beam--b"></i>
+    </div>
+
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand__mark">◆</span> СЧЁТЧИК <span class="brand__accent">АДМИНКА</span></a>
+      <button class="btn btn--ghost" id="logout" type="button" hidden>Выйти</button>
+    </header>
+
+    <main class="page admin">
+      <!-- Вход -->
+      <section class="card login" id="loginView" hidden>
+        <p class="card__kicker">▸ только для владельца</p>
+        <h1 class="card__title">Вход</h1>
+        <form id="loginForm" class="form" autocomplete="on">
+          <label class="field">
+            <span class="field__label">Пароль</span>
+            <input class="input" type="password" name="password" autocomplete="current-password" required maxlength="200" />
+          </label>
+          <button class="btn" type="submit">Войти ▸</button>
+          <p class="form__error" id="loginError" role="alert"></p>
+        </form>
+      </section>
+
+      <!-- Рабочая часть -->
+      <div id="adminView" hidden>
+        <section class="admin__summary">
+          <p class="kicker">// на кармане</p>
+          <p class="admin__balance" id="balance">…</p>
+          <p class="admin__stats" id="stats"></p>
+        </section>
+
+        <section class="card">
+          <h2 class="card__title">Новая операция</h2>
+          <div class="tabs" role="tablist">
+            <button class="tab" type="button" role="tab" data-kind="expense" aria-selected="true">− Списание</button>
+            <button class="tab" type="button" role="tab" data-kind="donation" aria-selected="false">+ Донат вручную</button>
+            <button class="tab" type="button" role="tab" data-kind="topup" aria-selected="false">+ Свои деньги</button>
+          </div>
+
+          <form id="opForm" class="form form--grid" autocomplete="off">
+            <label class="field field--amount">
+              <span class="field__label">Сумма, ₽</span>
+              <input class="input" name="amount" inputmode="decimal" placeholder="350" required maxlength="20" />
+            </label>
+
+            <label class="field" data-for="expense">
+              <span class="field__label">Категория</span>
+              <select class="input" name="category" id="category"></select>
+            </label>
+
+            <label class="field" data-for="donation">
+              <span class="field__label">Имя донатера</span>
+              <input class="input" name="donor" maxlength="64" placeholder="Например, vibe_coder" />
+            </label>
+
+            <label class="field field--wide">
+              <span class="field__label" id="messageLabel">Комментарий</span>
+              <input class="input" name="message" maxlength="500" id="message" placeholder="Шаурма" />
+            </label>
+
+            <button class="btn field--submit" type="submit" id="opSubmit">Списать</button>
+            <p class="form__error field--wide" id="opError" role="alert"></p>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2 class="card__title">Операции</h2>
+          <p class="card__hint">«Скрыть» убирает сообщение со страницы и со стрима, деньги остаются в балансе</p>
+          <div class="table-wrap">
+            <table class="donations ops">
+              <thead>
+                <tr>
+                  <th scope="col">Когда</th>
+                  <th scope="col">Тип</th>
+                  <th scope="col">Кто / комментарий</th>
+                  <th scope="col" class="num">Сумма</th>
+                  <th scope="col" class="num">Действия</th>
+                </tr>
+              </thead>
+              <tbody id="ops"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+
+    <script type="module" src="/admin.js"></script>
+  </body>
+</html>

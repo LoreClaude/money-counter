@@ -1,0 +1,56 @@
+/* Виджет баланса. Рекомендуемый размер источника в OBS: 700 × 220. */
+
+.counter {
+  position: relative;
+  display: inline-block;
+  padding: 18px 28px 22px;
+  border: 1px solid rgb(230 182 79 / 0.35);
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgb(24 24 32 / 0.82), rgb(10 10 13 / 0.82));
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.45), inset 0 0 40px rgb(230 182 79 / 0.06);
+}
+
+.counter__label {
+  font-size: 18px;
+}
+.counter__mark {
+  font-size: 0.7em;
+}
+
+.counter__value {
+  margin-top: 6px;
+  font-size: 84px;
+  line-height: 1;
+  white-space: nowrap;
+  transition: transform 0.3s;
+}
+.counter--bump .counter__value {
+  transform: scale(1.06);
+}
+
+/* Всплывающая разница: «+500 ₽» зелёным или «−350 ₽» красным. */
+.counter__delta {
+  position: absolute;
+  right: 28px;
+  top: 10px;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 30px;
+  opacity: 0;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 0.8);
+}
+.counter__delta--plus {
+  color: var(--plus);
+}
+.counter__delta--minus {
+  color: var(--minus);
+}
+.counter__delta--show {
+  animation: delta-float 2.6s ease-out forwards;
+}
+@keyframes delta-float {
+  0% { opacity: 0; transform: translateY(14px); }
+  15% { opacity: 1; transform: translateY(0); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-22px); }
+}

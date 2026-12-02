@@ -13,6 +13,8 @@ export interface Config {
   trustProxy: boolean;
   /** Сколько ежедневных копий базы хранить. 0 — автобэкап выключен. */
   backupKeep: number;
+  /** Секретный токен оверлеев. null — сгенерировать и хранить в базе (меняется из админки). */
+  overlayToken: string | null;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -33,5 +35,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     adminPasswordHash,
     trustProxy: env.TRUST_PROXY === 'true',
     backupKeep: Math.max(0, Math.floor(Number(env.BACKUP_KEEP ?? 14)) || 0),
+    overlayToken: overlayToken(env.OVERLAY_TOKEN),
   };
+}
+
+function overlayToken(value: string | undefined): string | null {
+  const token = value?.trim();
+  if (!token) return null;
+  if (token.length < 16) throw new Error('OVERLAY_TOKEN слишком короткий: нужно хотя бы 16 символов');
+  return token;
 }

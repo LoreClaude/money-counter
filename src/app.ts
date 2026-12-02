@@ -9,6 +9,8 @@ import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { registerAdmin } from './admin.ts';
 import type { MoneyDb } from './db.ts';
+import { LiveHub } from './live.ts';
+import { Announcer, OverlayToken, registerOverlay } from './overlay.ts';
 import { getPublicState } from './public-view.ts';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
@@ -17,6 +19,11 @@ export interface AppOptions {
   logger?: boolean;
   adminPasswordHash?: string | null;
   trustProxy?: boolean;
+  /** Токен оверлеев из OVERLAY_TOKEN; если не задан — генерируется и хранится в базе. */
+  overlayToken?: string | null;
+  /** Общие хаб и «глашатай» событий: их же использует приём донатов от провайдера. */
+  hub?: LiveHub;
+  announcer?: Announcer;
 }
 
 // Заголовки безопасности для всех ответов. Главный — Content-Security-Policy:
@@ -52,6 +59,8 @@ export async function buildApp(db: MoneyDb, opts: AppOptions = {}): Promise<Fast
   // Страница, скрипты и стили отдаются как обычные файлы из папки public.
   await app.register(fastifyStatic, { root: PUBLIC_DIR });
   app.get('/admin', (_req, reply) => reply.sendFile('admin.html'));
+  app.get('/overlay/counter', (_req, reply) => reply.sendFile('overlay/counter.html'));
+  app.get('/overlay/alerts', (_req, reply) => reply.sendFile('overlay/alerts.html'));
 
   // Проверка «жив ли сервис» — её дёргает Docker каждые 30 секунд,
   // поэтому в лог она не пишется, чтобы не засорять его.
@@ -64,7 +73,24 @@ export async function buildApp(db: MoneyDb, opts: AppOptions = {}): Promise<Fast
   // сводка, лента операций, таблица донатов и лидеры.
   app.get('/api/state', async () => getPublicState(db));
 
-  registerAdmin(app, db, { passwordHash: opts.adminPasswordHash ?? null });
+  const hub = opts.hub ?? new LiveHub();
+  const announcer = opts.announcer ?? new Announcer(db, hub);
+  // Перед остановкой сервера закрываем «вечные» SSE-соединения, иначе он будет их ждать.
+  app.addHook('preClose', async () => hub.close());
+
+  const requireAdmin = registerAdmin(app, db, {
+    passwordHash: opts.adminPasswordHash ?? null,
+    onOperationAdded: (op) => announcer.operationAdded(op),
+    onOperationsChanged: () => announcer.changed(),
+  });
+
+  registerOverlay(app, {
+    db,
+    hub,
+    announcer,
+    token: new OverlayToken(db, opts.overlayToken ?? null),
+    requireAdmin,
+  });
 
   return app;
 }

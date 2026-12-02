@@ -97,6 +97,12 @@ const MIGRATIONS: string[] = [
      token_hash TEXT PRIMARY KEY,
      expires_at INTEGER NOT NULL
    );`,
+
+  // 3: настройки сервиса (например, секретный токен оверлеев).
+  `CREATE TABLE settings (
+     key   TEXT PRIMARY KEY,
+     value TEXT NOT NULL
+   );`,
 ];
 
 export class MoneyDb {
@@ -161,6 +167,19 @@ export class MoneyDb {
   /** Удалить операцию целиком (например, ошибочно введённую). */
   deleteOperation(id: number): boolean {
     return this.#db.prepare('DELETE FROM operations WHERE id = ?').run(id).changes > 0;
+  }
+
+  // ── Настройки ──────────────────────────────────────────
+
+  getSetting(key: string): string | null {
+    const row = this.#db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined;
+    return row?.value ?? null;
+  }
+
+  setSetting(key: string, value: string): void {
+    this.#db
+      .prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value')
+      .run(key, value);
   }
 
   // ── Сессии админки ─────────────────────────────────────

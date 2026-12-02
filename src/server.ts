@@ -11,6 +11,7 @@ const app = await buildApp(db, {
   logger: true,
   adminPasswordHash: config.adminPasswordHash,
   trustProxy: config.trustProxy,
+  overlayToken: config.overlayToken,
 });
 
 const stopBackups =

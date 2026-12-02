@@ -127,6 +127,10 @@ select.input {
   box-shadow: 0 0 20px rgb(230 182 79 / 0.35);
   transition: transform 0.08s, box-shadow 0.15s;
 }
+a.btn {
+  display: inline-block;
+  text-decoration: none;
+}
 .btn:hover {
   box-shadow: 0 0 28px rgb(230 182 79 / 0.55);
 }
@@ -210,6 +214,43 @@ select.input {
   font-family: var(--mono);
   font-size: 0.7rem;
   color: var(--minus);
+}
+
+/* ── Оверлеи ─────────────────────────────────────────── */
+
+.overlays {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+.overlays__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid rgb(245 241 230 / 0.07);
+}
+.overlays__item:first-child {
+  border-top: 0;
+}
+.overlays__name {
+  font-weight: 600;
+}
+.overlays__size {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+}
+.overlays__buttons {
+  display: flex;
+  gap: 0.4rem;
+}
+.overlay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
 }
 
 /* ── Всплывающее сообщение ───────────────────────────── */

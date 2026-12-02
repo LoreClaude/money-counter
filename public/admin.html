@@ -78,6 +78,20 @@
         </section>
 
         <section class="card">
+          <h2 class="card__title">Оверлеи для OBS</h2>
+          <p class="card__hint">
+            Ссылки секретные: копируйте кнопкой, не показывайте в кадре. Подключено оверлеев сейчас:
+            <span id="overlayConnected">…</span>
+          </p>
+          <ul class="overlays" id="overlays"></ul>
+          <div class="overlay-actions">
+            <button class="btn btn--ghost" type="button" id="testDonation">▶ Тест: донат</button>
+            <button class="btn btn--ghost" type="button" id="testExpense">▶ Тест: списание</button>
+            <button class="btn btn--ghost btn--danger" type="button" id="rotateToken">Сменить токен</button>
+          </div>
+        </section>
+
+        <section class="card">
           <h2 class="card__title">Операции</h2>
           <p class="card__hint">«Скрыть» убирает сообщение со страницы и со стрима, деньги остаются в балансе</p>
           <div class="table-wrap">

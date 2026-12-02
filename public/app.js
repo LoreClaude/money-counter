@@ -4,7 +4,7 @@
 // вставляется только через textContent. Браузер показывает это как текст,
 // поэтому «<script>» в сообщении останется просто надписью (защита от XSS).
 
-const REFRESH_MS = 30_000; // пока нет обновлений в реальном времени — опрос раз в 30 с
+const REFRESH_MS = 5 * 60_000; // страховочный опрос раз в 5 минут; обычно данные приходят мгновенно
 
 const rub = new Intl.NumberFormat('ru-RU', {
   style: 'currency',
@@ -163,5 +163,21 @@ async function refresh() {
   }
 }
 
+// Мгновенные обновления: сервер присылает «данные изменились», и мы их перезапрашиваем.
+// Если несколько событий пришли разом, перезапрашиваем один раз.
+let pending;
+function scheduleRefresh() {
+  clearTimeout(pending);
+  pending = setTimeout(refresh, 300);
+}
+
+const live = new EventSource('/api/live');
+live.onmessage = scheduleRefresh;
+live.onopen = scheduleRefresh; // после переподключения — догоняем пропущенное
+live.onerror = () => {
+  $('updated').textContent = 'переподключение…';
+  $('updated').classList.add('live--offline');
+};
+
 refresh();
-setInterval(refresh, REFRESH_MS);
+setInterval(refresh, REFRESH_MS); // страховка, если поток событий недоступен

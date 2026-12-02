@@ -60,7 +60,7 @@ async function showAdmin() {
   $('loginView').hidden = true;
   $('adminView').hidden = false;
   $('logout').hidden = false;
-  await Promise.all([loadCategories(), loadOperations()]);
+  await Promise.all([loadCategories(), loadOperations(), loadOverlays()]);
 }
 
 $('loginForm').addEventListener('submit', async (event) => {
@@ -236,6 +236,71 @@ async function removeOperation(op) {
     toast(err.message);
   }
 }
+
+// ── Оверлеи для OBS ────────────────────────────────────
+
+const OVERLAYS = [
+  { name: 'Баланс', size: 'источник «Браузер», 700 × 220', path: '/overlay/counter' },
+  { name: 'Алерты: донаты и списания', size: 'источник «Браузер», 1920 × 1080', path: '/overlay/alerts' },
+  { name: 'Алерты: только донаты', size: 'источник «Браузер», 1920 × 1080', path: '/overlay/alerts', extra: '&expenses=0' },
+];
+
+async function loadOverlays() {
+  const { token, fromEnv, connected } = await api('GET', '/api/admin/overlay');
+  $('overlayConnected').textContent = String(connected);
+  $('rotateToken').hidden = fromEnv;
+
+  const list = $('overlays');
+  list.replaceChildren();
+  for (const overlay of OVERLAYS) {
+    const url = `${location.origin}${overlay.path}?token=${encodeURIComponent(token)}${overlay.extra ?? ''}`;
+    const item = el('li', 'overlays__item');
+    const title = el('span', 'overlays__name', overlay.name);
+    title.append(el('span', 'overlays__size', overlay.size));
+
+    const copy = el('button', 'btn btn--small', 'Копировать ссылку');
+    copy.type = 'button';
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        toast('Ссылка скопирована');
+      } catch {
+        prompt('Скопируйте ссылку вручную:', url);
+      }
+    });
+    const open = el('a', 'btn btn--ghost btn--small', 'Открыть');
+    open.href = url;
+    open.target = '_blank';
+    open.rel = 'noopener noreferrer';
+
+    const buttons = el('span', 'overlays__buttons');
+    buttons.append(copy, open);
+    item.append(title, buttons);
+    list.append(item);
+  }
+}
+
+async function testAlert(kind) {
+  try {
+    const { delivered } = await api('POST', '/api/admin/overlay/test', { kind });
+    toast(delivered > 0 ? `Тестовый алерт отправлен (оверлеев: ${delivered})` : 'Ни один оверлей сейчас не подключён');
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
+$('testDonation').addEventListener('click', () => testAlert('donation'));
+$('testExpense').addEventListener('click', () => testAlert('expense'));
+$('rotateToken').addEventListener('click', async () => {
+  if (!confirm('Сменить токен? Старые ссылки в OBS перестанут работать, их нужно будет вставить заново.')) return;
+  try {
+    await api('POST', '/api/admin/overlay/rotate');
+    toast('Токен сменён — обновите ссылки в OBS');
+    await loadOverlays();
+  } catch (err) {
+    toast(err.message);
+  }
+});
 
 // ── Старт ──────────────────────────────────────────────
 

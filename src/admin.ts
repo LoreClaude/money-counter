@@ -9,7 +9,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { categoryLabel, EXPENSE_CATEGORIES, isExpenseCategory } from './categories.ts';
-import type { MoneyDb, NewOperation } from './db.ts';
+import type { MoneyDb, NewOperation, Operation } from './db.ts';
 import { parseRubles } from './money.ts';
 import { verifyPassword } from './password.ts';
 
@@ -30,9 +30,15 @@ function originHost(origin: string): string | null {
 
 export interface AdminOptions {
   passwordHash: string | null;
+  /** Кому сообщить об изменениях (страница и оверлеи в реальном времени). */
+  onOperationAdded?: (op: Operation) => void;
+  onOperationsChanged?: () => void;
 }
 
-export function registerAdmin(app: FastifyInstance, db: MoneyDb, opts: AdminOptions): void {
+export type AdminGuard = (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
+
+/** Регистрирует маршруты админки и возвращает «охранника» для других закрытых маршрутов. */
+export function registerAdmin(app: FastifyInstance, db: MoneyDb, opts: AdminOptions): AdminGuard {
   const sessionToken = (req: FastifyRequest): string | null => {
     const raw = req.cookies[COOKIE];
     return raw ? raw : null;
@@ -53,7 +59,7 @@ export function registerAdmin(app: FastifyInstance, db: MoneyDb, opts: AdminOpti
     }
   });
 
-  const requireAdmin = async (req: FastifyRequest, reply: FastifyReply) => {
+  const requireAdmin: AdminGuard = async (req, reply) => {
     if (!isAuthenticated(req)) return reply.code(401).send({ error: 'Нужно войти' });
   };
 
@@ -154,6 +160,7 @@ export function registerAdmin(app: FastifyInstance, db: MoneyDb, opts: AdminOpti
       const result = validateOperation(req.body);
       if ('error' in result) return reply.code(400).send({ error: result.error });
       const op = db.addOperation(result);
+      if (op) opts.onOperationAdded?.(op);
       return reply.code(201).send(op);
     },
   );
@@ -174,6 +181,7 @@ export function registerAdmin(app: FastifyInstance, db: MoneyDb, opts: AdminOpti
     },
     async (req, reply) => {
       if (!db.setHidden(req.params.id, req.body.hidden)) return reply.code(404).send({ error: 'Операция не найдена' });
+      opts.onOperationsChanged?.();
       return db.getOperation(req.params.id);
     },
   );
@@ -186,9 +194,12 @@ export function registerAdmin(app: FastifyInstance, db: MoneyDb, opts: AdminOpti
     },
     async (req, reply) => {
       if (!db.deleteOperation(req.params.id)) return reply.code(404).send({ error: 'Операция не найдена' });
+      opts.onOperationsChanged?.();
       return { ok: true };
     },
   );
+
+  return requireAdmin;
 }
 
 interface OperationBody {

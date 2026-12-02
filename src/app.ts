@@ -28,6 +28,9 @@ const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
   'x-frame-options': 'DENY',
+  // «Этот сайт открывай только по HTTPS» — браузер запомнит на год.
+  // На http://localhost браузеры этот заголовок игнорируют, разработке он не мешает.
+  'strict-transport-security': 'max-age=31536000',
 } as const;
 
 export async function buildApp(db: MoneyDb, opts: AppOptions = {}): Promise<FastifyInstance> {
@@ -50,8 +53,9 @@ export async function buildApp(db: MoneyDb, opts: AppOptions = {}): Promise<Fast
   await app.register(fastifyStatic, { root: PUBLIC_DIR });
   app.get('/admin', (_req, reply) => reply.sendFile('admin.html'));
 
-  // Проверка «жив ли сервис» — пригодится для Docker и мониторинга.
-  app.get('/api/health', async () => ({ ok: true }));
+  // Проверка «жив ли сервис» — её дёргает Docker каждые 30 секунд,
+  // поэтому в лог она не пишется, чтобы не засорять его.
+  app.get('/api/health', { logLevel: 'silent' }, async () => ({ ok: true }));
 
   // Сводка для счётчика: баланс, сколько пришло и сколько потрачено (в копейках).
   app.get('/api/summary', async () => db.getSummary());

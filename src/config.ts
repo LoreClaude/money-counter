@@ -21,6 +21,8 @@ export interface Config {
   cloudtipsWidgetId: string | null;
   /** Режим автомодерации имён и сообщений. */
   moderation: ModerationMode;
+  /** Ссылка для кнопки «Подогреть» (страница оплаты доната). null — кнопки нет. */
+  donateUrl: string | null;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -44,7 +46,26 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     overlayToken: overlayToken(env.OVERLAY_TOKEN),
     cloudtipsWidgetId: parseWidgetId(env.CLOUDTIPS_WIDGET),
     moderation: parseModerationMode(env.MODERATION),
+    donateUrl: parseDonateUrl(env.DONATE_URL),
   };
+}
+
+/**
+ * Ссылка на страницу доната, например https://pay.cloudtips.ru/p/xxxxxxxx.
+ * Принимаем только https: ссылка попадает на публичную страницу,
+ * и подсунуть туда javascript: или http-адрес не должно быть возможно.
+ */
+export function parseDonateUrl(value: string | undefined): string | null {
+  const raw = value?.trim();
+  if (!raw) return null;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error(`DONATE_URL: это не ссылка: "${raw}"`);
+  }
+  if (url.protocol !== 'https:') throw new Error('DONATE_URL: нужна ссылка, начинающаяся с https://');
+  return url.href;
 }
 
 function overlayToken(value: string | undefined): string | null {

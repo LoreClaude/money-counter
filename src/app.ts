@@ -29,6 +29,8 @@ export interface AppOptions {
   moderator?: Moderator;
   /** Состояние подключений к платёжным провайдерам — для админки. */
   providerStatus?: () => Record<string, unknown>;
+  /** Ссылка для кнопки «Подогреть» на публичной странице (DONATE_URL). */
+  donateUrl?: string | null;
 }
 
 // Заголовки безопасности для всех ответов. Главный — Content-Security-Policy:
@@ -77,7 +79,8 @@ export async function buildApp(db: MoneyDb, opts: AppOptions = {}): Promise<Fast
   // Всё, что нужно публичной странице, одним запросом:
   // сводка, лента операций, таблица донатов и лидеры.
   const moderator = opts.moderator ?? new Moderator('filter');
-  app.get('/api/state', async () => getPublicState(db, moderator));
+  const donateUrl = opts.donateUrl ?? null;
+  app.get('/api/state', async () => ({ ...getPublicState(db, moderator), donateUrl }));
 
   const hub = opts.hub ?? new LiveHub();
   const announcer = opts.announcer ?? new Announcer(db, hub, moderator);

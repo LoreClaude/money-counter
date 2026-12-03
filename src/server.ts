@@ -23,6 +23,7 @@ const app = await buildApp(db, {
   adminPasswordHash: config.adminPasswordHash,
   trustProxy: config.trustProxy,
   overlayToken: config.overlayToken,
+  donateUrl: config.donateUrl,
   hub,
   announcer,
   moderator,

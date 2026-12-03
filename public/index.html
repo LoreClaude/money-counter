@@ -19,7 +19,10 @@
 
     <header class="topbar">
       <a class="brand" href="/"><span class="brand__mark">◆</span> СЧЁТЧИК <span class="brand__accent">ДЕНЕГ</span></a>
-      <span class="live" id="updated">загрузка…</span>
+      <div class="topbar__right">
+        <span class="live" id="updated">загрузка…</span>
+        <a class="heat heat--small" data-donate hidden target="_blank" rel="noopener noreferrer">Подогреть ▸</a>
+      </div>
     </header>
 
     <main class="page">
@@ -30,6 +33,10 @@
           <span class="hero__tag" id="tag">ЖИВЁМ?</span>
         </div>
         <p class="hero__lead">Пока есть монетка — контенту быть</p>
+        <div class="hero__cta" data-donate-block hidden>
+          <a class="heat" data-donate target="_blank" rel="noopener noreferrer">Подогреть ▸</a>
+          <span class="hero__cta-hint">// закинуть монетку, чтобы счётчик не дотикал до нуля</span>
+        </div>
         <dl class="stats">
           <div class="stat">
             <dt>пришло</dt>

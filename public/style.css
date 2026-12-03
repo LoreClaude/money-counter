@@ -300,6 +300,73 @@ body {
   line-height: 1.2;
 }
 
+/* ── Кнопка «Подогреть» (ссылка на донат, DONATE_URL) ── */
+
+.topbar__right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.hero__cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.5rem;
+}
+.hero__cta[hidden],
+.heat[hidden] {
+  display: none;
+}
+.hero__cta-hint {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--ink-dim);
+}
+
+.heat {
+  display: inline-block;
+  padding: 0.85rem 2rem;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #f2c75c, var(--gold));
+  color: #1a1408;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 1.1rem;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 0 26px rgb(230 182 79 / 0.45);
+  transition: transform 0.1s, box-shadow 0.2s;
+  animation: heat-pulse 3.5s ease-in-out infinite;
+}
+.heat:hover {
+  box-shadow: 0 0 40px rgb(230 182 79 / 0.7);
+  transform: translateY(-1px);
+}
+.heat:focus-visible {
+  outline: 2px solid var(--gold-2);
+  outline-offset: 3px;
+}
+.heat--small {
+  padding: 0.45rem 1rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  animation: none;
+  box-shadow: 0 0 16px rgb(230 182 79 / 0.35);
+}
+/* Еле заметное «дыхание» свечения, чтобы кнопку замечали. */
+@keyframes heat-pulse {
+  0%, 100% { box-shadow: 0 0 22px rgb(230 182 79 / 0.35); }
+  50% { box-shadow: 0 0 38px rgb(230 182 79 / 0.65); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heat { animation: none; }
+}
+@media (max-width: 520px) {
+  .heat--small { display: none; } /* на телефоне хватит большой кнопки */
+}
+
 .stats {
   display: flex;
   flex-wrap: wrap;

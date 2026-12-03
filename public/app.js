@@ -49,6 +49,15 @@ function el(tag, className, text) {
 
 const $ = (id) => document.getElementById(id);
 
+/** Кнопки «Подогреть»: ссылку задаёт владелец в DONATE_URL; если её нет — кнопок нет. */
+function renderDonate(url) {
+  for (const link of document.querySelectorAll('[data-donate]')) {
+    if (url) link.href = url;
+    link.hidden = !url;
+  }
+  for (const block of document.querySelectorAll('[data-donate-block]')) block.hidden = !url;
+}
+
 function renderSummary(summary) {
   const balance = $('balance');
   balance.textContent = money(summary.balance);
@@ -150,6 +159,7 @@ async function refresh() {
     if (!res.ok) throw new Error(`Сервер ответил ${res.status}`);
     const state = await res.json();
     renderSummary(state.summary);
+    renderDonate(state.donateUrl);
     renderLastDonation(state.donations);
     renderFeed(state.feed);
     renderLeaders(state.leaderboard);

@@ -237,6 +237,31 @@ export class MoneyDb {
       .map(toOperation);
   }
 
+  /** Баланс на момент `before` (ISO-время): всё, что было строго раньше. */
+  balanceBefore(before: string): number {
+    const row = this.#db
+      .prepare(
+        `SELECT COALESCE(SUM(CASE WHEN kind = 'expense' THEN -amount ELSE amount END), 0) AS balance
+         FROM operations WHERE created_at < ?`,
+      )
+      .get(before) as { balance: number };
+    return row.balance;
+  }
+
+  /** Операции за период [from, to) в хронологическом порядке, только указанных видов. */
+  listOperationsBetween(from: string, to: string, kinds: OperationKind[], limit = 1000): Operation[] {
+    if (kinds.length === 0) return [];
+    const placeholders = kinds.map(() => '?').join(', ');
+    return this.#db
+      .prepare(
+        `SELECT * FROM operations
+         WHERE created_at >= ? AND created_at < ? AND kind IN (${placeholders})
+         ORDER BY created_at ASC, id ASC LIMIT ?`,
+      )
+      .all(from, to, ...kinds, limit)
+      .map(toOperation);
+  }
+
   listDonations(limit = 100): Operation[] {
     return this.#db
       .prepare(

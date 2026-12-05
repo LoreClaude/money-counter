@@ -94,11 +94,14 @@ function buildAlert(event) {
 
   if (event.message) box.append(el('div', 'alert__message', truncate(event.message)));
   if (event.test) box.append(el('div', 'alert__test', 'тестовый алерт'));
+  if (event.replay && event.at) box.append(el('div', 'alert__test', `повтор · ${replayDate.format(new Date(event.at))}`));
   return box;
 }
 
 /** Сколько держать алерт: 7 секунд плюс время прочитать сообщение (до 14 с). */
 function durationFor(event) {
+  // В повторе операций сервер сам говорит, сколько держать алерт, чтобы успеть к следующей.
+  if (event.showMs) return event.showMs;
   const extra = event.message ? Math.min(7000, event.message.length * 45) : 0;
   return 7000 + extra;
 }
@@ -122,7 +125,14 @@ async function runQueue() {
   busy = false;
 }
 
+const replayDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
 connect((event) => {
+  // Начало или конец повтора: выбрасываем из очереди всё, что не успело показаться.
+  if (event.type === 'replay-start' || event.type === 'replay-end') {
+    queue.length = 0;
+    return;
+  }
   // Свои пополнения алертом не показываем — они видны только в счётчике.
   const wanted = event.type === 'donation' || (event.type === 'expense' && SHOW_EXPENSES);
   if (!wanted) return;

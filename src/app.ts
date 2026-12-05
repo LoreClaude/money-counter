@@ -13,6 +13,22 @@ import { LiveHub } from './live.ts';
 import { Moderator } from './moderation.ts';
 import { Announcer, OverlayToken, registerOverlay } from './overlay.ts';
 import { getPublicState } from './public-view.ts';
+import { REPLAY_LIMITS, Replayer } from './replay.ts';
+
+interface ReplayBody {
+  from: string;
+  to: string;
+  kinds: ('donation' | 'topup' | 'expense')[];
+  intervalMs: number;
+  label?: string;
+  dryRun?: boolean;
+}
+
+/** Любое время из браузера → ISO в UTC, как оно хранится в базе. null — не дата. */
+function toIso(value: string): string | null {
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
+}
 
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 
@@ -103,6 +119,54 @@ export async function buildApp(db: MoneyDb, opts: AppOptions = {}): Promise<Fast
     token: new OverlayToken(db, opts.overlayToken ?? null),
     requireAdmin,
   });
+
+  // Повтор операций за период в оверлеях (для видео).
+  const replayer = new Replayer(db, hub, announcer, moderator);
+  app.addHook('preClose', async () => {
+    replayer.stop();
+  });
+
+  app.post<{ Body: ReplayBody }>(
+    '/api/admin/replay',
+    {
+      onRequest: requireAdmin,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['from', 'to', 'kinds', 'intervalMs'],
+          additionalProperties: false,
+          properties: {
+            from: { type: 'string', maxLength: 40 },
+            to: { type: 'string', maxLength: 40 },
+            kinds: {
+              type: 'array',
+              minItems: 1,
+              uniqueItems: true,
+              items: { enum: ['donation', 'topup', 'expense'] },
+            },
+            intervalMs: {
+              type: 'integer',
+              minimum: REPLAY_LIMITS.minIntervalMs,
+              maximum: REPLAY_LIMITS.maxIntervalMs,
+            },
+            label: { type: 'string', maxLength: 40 },
+            dryRun: { type: 'boolean' },
+          },
+        },
+      },
+    },
+    async (req, reply) => {
+      const from = toIso(req.body.from);
+      const to = toIso(req.body.to);
+      if (!from || !to) return reply.code(400).send({ error: 'Неверная дата начала или конца периода' });
+      if (from >= to) return reply.code(400).send({ error: 'Начало периода должно быть раньше конца' });
+      const request = { ...req.body, from, to };
+      const plan = req.body.dryRun ? replayer.plan(request) : replayer.start(request);
+      return { ...plan, started: !req.body.dryRun && plan.count > 0, overlays: hub.count('overlay') };
+    },
+  );
+
+  app.post('/api/admin/replay/stop', { onRequest: requireAdmin }, async () => ({ stopped: replayer.stop() }));
 
   return app;
 }

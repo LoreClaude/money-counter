@@ -99,6 +99,46 @@
         </section>
 
         <section class="card">
+          <h2 class="card__title">Повтор для видео</h2>
+          <p class="card__hint">
+            Проигрывает операции за период в оверлеях OBS: баланс встаёт таким, каким был в начале периода,
+            и операции идут одна за другой с алертами. База и сайт не меняются.
+          </p>
+          <div class="tabs" role="tablist" id="replayPeriods">
+            <button class="tab" type="button" data-period="day" aria-selected="false">Сегодня</button>
+            <button class="tab" type="button" data-period="week" aria-selected="true">Неделя</button>
+            <button class="tab" type="button" data-period="month" aria-selected="false">Месяц</button>
+            <button class="tab" type="button" data-period="custom" aria-selected="false">Свой период</button>
+          </div>
+          <form id="replayForm" class="form form--grid" autocomplete="off">
+            <label class="field" data-custom hidden>
+              <span class="field__label">С</span>
+              <input class="input" type="datetime-local" name="from" />
+            </label>
+            <label class="field" data-custom hidden>
+              <span class="field__label">По</span>
+              <input class="input" type="datetime-local" name="to" />
+            </label>
+            <label class="field">
+              <span class="field__label">Что проигрывать</span>
+              <select class="input" name="kinds">
+                <option value="expense">Только траты</option>
+                <option value="all">Все операции</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field__label">Пауза между операциями, сек</span>
+              <input class="input" type="number" name="interval" min="2" max="30" step="0.5" value="3" />
+            </label>
+            <p class="replay__plan field--wide" id="replayPlan"></p>
+            <div class="overlay-actions field--wide">
+              <button class="btn" type="submit" id="replayStart">▶ Проиграть</button>
+              <button class="btn btn--ghost btn--danger" type="button" id="replayStop" hidden>■ Стоп</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
           <h2 class="card__title">Операции</h2>
           <p class="card__hint">«Скрыть» убирает сообщение со страницы и со стрима, деньги остаются в балансе</p>
           <div class="table-wrap">

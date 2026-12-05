@@ -43,15 +43,38 @@ export class Announcer {
     return { type: 'summary', summary: this.#db.getSummary() };
   }
 
+  // Пока идёт проигрывание операций за период (повтор для видео), настоящие
+  // события оверлеям не отправляются, а копятся и уходят сразу после повтора.
+  #held: object[] | null = null;
+
   operationAdded(op: Operation): void {
     // Скрытое до проверки сообщение не показываем алертом вовсе — только меняем баланс.
-    if (!(op.hidden && op.message)) this.#hub.publish('overlay', toOverlayEvent(op, this.#moderator));
+    if (!(op.hidden && op.message)) this.#toOverlay(toOverlayEvent(op, this.#moderator));
     this.changed();
   }
 
   changed(): void {
-    this.#hub.publish('overlay', this.summaryEvent());
     this.#hub.publish('public', { type: 'changed' });
+    if (this.#held) return; // актуальную сводку оверлеи получат после повтора
+    this.#hub.publish('overlay', this.summaryEvent());
+  }
+
+  /** Начало повтора: придержать настоящие события для оверлеев. */
+  hold(): void {
+    this.#held ??= [];
+  }
+
+  /** Конец повтора: вернуть оверлеям реальный баланс и отдать придержанные события. */
+  release(): void {
+    const held = this.#held ?? [];
+    this.#held = null;
+    this.#hub.publish('overlay', this.summaryEvent());
+    for (const event of held) this.#hub.publish('overlay', event);
+  }
+
+  #toOverlay(event: object): void {
+    if (this.#held) this.#held.push(event);
+    else this.#hub.publish('overlay', event);
   }
 }
 

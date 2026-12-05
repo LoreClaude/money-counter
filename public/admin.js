@@ -77,6 +77,7 @@ async function showAdmin() {
   $('logout').hidden = false;
   listenForChanges();
   await Promise.all([loadCategories(), loadOperations(), loadOverlays(), loadProviders()]);
+  selectPeriod(replayPeriod);
 }
 
 $('loginForm').addEventListener('submit', async (event) => {
@@ -111,7 +112,7 @@ let currentKind = 'expense';
 
 function selectKind(kind) {
   currentKind = kind;
-  for (const tab of document.querySelectorAll('.tab')) {
+  for (const tab of document.querySelectorAll('.tab[data-kind]')) {
     tab.setAttribute('aria-selected', String(tab.dataset.kind === kind));
   }
   for (const field of document.querySelectorAll('[data-for]')) {
@@ -125,7 +126,7 @@ function selectKind(kind) {
   $('opError').textContent = '';
 }
 
-for (const tab of document.querySelectorAll('.tab')) {
+for (const tab of document.querySelectorAll('.tab[data-kind]')) {
   tab.addEventListener('click', () => selectKind(tab.dataset.kind));
 }
 
@@ -355,6 +356,132 @@ $('rotateToken').addEventListener('click', async () => {
   } catch (err) {
     toast(err.message);
   }
+});
+
+// ── Повтор операций для видео ──────────────────────────
+
+let replayPeriod = 'week';
+let replayTimer;
+
+const shortDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
+
+/** Период → { from, to, label } в виде дат. */
+function replayRange() {
+  const form = $('replayForm');
+  const now = new Date();
+  const to = new Date(now.getTime() + 1000); // включая только что добавленное
+  if (replayPeriod === 'day') {
+    const from = new Date(now);
+    from.setHours(0, 0, 0, 0);
+    return { from, to, label: 'сегодня' };
+  }
+  if (replayPeriod === 'week') return { from: new Date(now - 7 * 86_400_000), to, label: 'неделя' };
+  if (replayPeriod === 'month') return { from: new Date(now - 30 * 86_400_000), to, label: 'месяц' };
+  const from = new Date(form.from.value);
+  const end = new Date(form.to.value);
+  if (Number.isNaN(from.getTime()) || Number.isNaN(end.getTime())) return null;
+  return { from, to: end, label: `${shortDate.format(from)} — ${shortDate.format(end)}` };
+}
+
+function replayBody(dryRun) {
+  const form = $('replayForm');
+  const range = replayRange();
+  if (!range) return null;
+  const seconds = Math.min(30, Math.max(2, Number(form.interval.value) || 3));
+  return {
+    from: range.from.toISOString(),
+    to: range.to.toISOString(),
+    kinds: form.kinds.value === 'all' ? ['donation', 'topup', 'expense'] : ['expense'],
+    intervalMs: Math.round(seconds * 1000),
+    label: range.label,
+    dryRun,
+  };
+}
+
+function describePlan(plan) {
+  if (plan.count === 0) return 'За этот период операций нет.';
+  const seconds = Math.round(plan.durationMs / 1000);
+  return `${plan.count} шт. · баланс ${money(plan.startBalance)} → ${money(plan.endBalance)} · ≈ ${seconds} с`;
+}
+
+/** Предпросмотр: сколько операций и как изменится баланс — без запуска. */
+async function previewReplay() {
+  const body = replayBody(true);
+  const box = $('replayPlan');
+  box.classList.remove('replay__plan--running');
+  if (!body) {
+    box.textContent = 'Укажите начало и конец периода.';
+    return;
+  }
+  try {
+    box.textContent = describePlan(await api('POST', '/api/admin/replay', body));
+  } catch (err) {
+    box.textContent = err.message;
+  }
+}
+
+function selectPeriod(period) {
+  replayPeriod = period;
+  for (const tab of document.querySelectorAll('#replayPeriods .tab')) {
+    tab.setAttribute('aria-selected', String(tab.dataset.period === period));
+  }
+  for (const field of document.querySelectorAll('[data-custom]')) field.hidden = period !== 'custom';
+  if (period === 'custom') {
+    const form = $('replayForm');
+    // Для удобства подставляем «последние 7 дней» в местном времени.
+    const local = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+    if (!form.from.value) form.from.value = local(new Date(Date.now() - 7 * 86_400_000));
+    if (!form.to.value) form.to.value = local(new Date());
+  }
+  previewReplay();
+}
+
+function replayFinished() {
+  clearInterval(replayTimer);
+  $('replayStop').hidden = true;
+  $('replayStart').disabled = false;
+  previewReplay();
+}
+
+for (const tab of document.querySelectorAll('#replayPeriods .tab')) {
+  tab.addEventListener('click', () => selectPeriod(tab.dataset.period));
+}
+for (const name of ['from', 'to', 'kinds', 'interval']) {
+  $('replayForm')[name].addEventListener('change', previewReplay);
+}
+
+$('replayForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const body = replayBody(false);
+  if (!body) return previewReplay();
+  try {
+    const plan = await api('POST', '/api/admin/replay', body);
+    if (!plan.started) {
+      $('replayPlan').textContent = describePlan(plan);
+      return;
+    }
+    if (plan.overlays === 0) toast('Внимание: ни один оверлей сейчас не подключён');
+    $('replayStart').disabled = true;
+    $('replayStop').hidden = false;
+    const box = $('replayPlan');
+    box.classList.add('replay__plan--running');
+    const endsAt = Date.now() + plan.durationMs;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      box.textContent = `▶ Идёт повтор: ${plan.count} шт., осталось ≈ ${left} с`;
+      if (left === 0) replayFinished();
+    };
+    tick();
+    replayTimer = setInterval(tick, 500);
+  } catch (err) {
+    $('replayPlan').textContent = err.message;
+  }
+});
+
+$('replayStop').addEventListener('click', async () => {
+  await api('POST', '/api/admin/replay/stop').catch(() => {});
+  toast('Повтор остановлен, в оверлеях снова настоящий баланс');
+  replayFinished();
 });
 
 // ── Старт ──────────────────────────────────────────────

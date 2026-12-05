@@ -8,7 +8,9 @@ import { connect, money, params } from './common.js';
 const balanceEl = document.getElementById('balance');
 const deltaEl = document.getElementById('delta');
 const counterEl = document.getElementById('counter');
-if (params.get('label')) document.getElementById('label').textContent = params.get('label');
+const labelEl = document.getElementById('label');
+if (params.get('label')) labelEl.textContent = params.get('label');
+const normalLabel = labelEl.textContent;
 
 let shown = null; // что сейчас на экране (в копейках)
 let animation = 0;
@@ -53,4 +55,7 @@ function animateTo(target) {
 
 connect((event) => {
   if (event.type === 'summary') animateTo(event.summary.balance);
+  // Повтор операций за период: подпись меняется, чтобы зрители понимали, что это запись.
+  if (event.type === 'replay-start') labelEl.textContent = event.label ? `повтор · ${event.label}` : 'повтор';
+  if (event.type === 'replay-end') labelEl.textContent = normalLabel;
 });

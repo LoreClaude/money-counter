@@ -29,10 +29,15 @@
 }
 
 /* Всплывающая разница: «+500 ₽» зелёным или «−350 ₽» красным. */
+/* Под рамкой справа: так разница не налезает на подпись, даже длинную («повтор · месяц»). */
 .counter__delta {
   position: absolute;
   right: 28px;
-  top: 10px;
+  top: calc(100% + 6px);
+  padding: 2px 12px;
+  border-radius: 10px;
+  background: rgb(10 10 13 / 0.75);
+  white-space: nowrap;
   font-family: var(--mono);
   font-weight: 700;
   font-size: 30px;
@@ -49,8 +54,8 @@
   animation: delta-float 2.6s ease-out forwards;
 }
 @keyframes delta-float {
-  0% { opacity: 0; transform: translateY(14px); }
+  0% { opacity: 0; transform: translateY(-10px); }
   15% { opacity: 1; transform: translateY(0); }
   70% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-22px); }
+  100% { opacity: 0; transform: translateY(12px); }
 }

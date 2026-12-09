@@ -298,7 +298,7 @@ async function loadProviders() {
 const OVERLAYS = [
   { name: 'Баланс', size: 'источник «Браузер», 700 × 220', path: '/overlay/counter' },
   { name: 'Алерты: донаты и списания', size: 'источник «Браузер», 1920 × 1080', path: '/overlay/alerts' },
-  { name: 'Алерты: только донаты', size: 'источник «Браузер», 1920 × 1080', path: '/overlay/alerts', extra: '&expenses=0' },
+  { name: 'Алерты: только донаты', size: 'источник «Браузер», 1920 × 1080', path: '/overlay/alerts', extra: '&expenses=0&topups=0' },
 ];
 
 async function loadOverlays() {

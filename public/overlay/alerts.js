@@ -4,12 +4,14 @@
 // Параметры адреса:
 //   ?token=…       — обязательно, из админки
 //   &expenses=0    — не показывать списания (по умолчанию показываются)
+//   &topups=0      — не показывать свои пополнения (по умолчанию показываются)
 //   &sound=0       — без звука
 //   &volume=0.5    — громкость от 0 до 1 (по умолчанию 0.7)
 
 import { connect, el, money, params } from './common.js';
 
 const SHOW_EXPENSES = params.get('expenses') !== '0';
+const SHOW_TOPUPS = params.get('topups') !== '0';
 const SOUND = params.get('sound') !== '0';
 const VOLUME = Math.min(1, Math.max(0, Number(params.get('volume') ?? 0.7) || 0));
 const MAX_MESSAGE = 220;
@@ -26,7 +28,7 @@ const EXPENSE_LINES = {
   hardware: ['Железо само себя не купит', 'Апгрейд!'],
   other: ['Деньги ушли в закат', 'Просто минус'],
 };
-// Подписи к своим пополнениям (видны в повторе операций).
+// Подписи к своим пополнениям.
 const TOPUP_LINES = ['Из своего кармана', 'Вложился сам', 'Подкинул в копилку'];
 const pick =(list) => list[Math.floor(Math.random() * list.length)];
 
@@ -142,11 +144,9 @@ connect((event) => {
     queue.length = 0;
     return;
   }
-  // Живые свои пополнения алертом не показываем — они видны только в счётчике.
-  // А в повторе показываем: иначе баланс растёт «сам по себе».
   const wanted =
     event.type === 'donation' ||
-    (event.type === 'topup' && event.replay) ||
+    (event.type === 'topup' && SHOW_TOPUPS) ||
     (event.type === 'expense' && SHOW_EXPENSES);
   if (!wanted) return;
   queue.push(event);

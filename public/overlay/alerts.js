@@ -26,7 +26,9 @@ const EXPENSE_LINES = {
   hardware: ['Железо само себя не купит', 'Апгрейд!'],
   other: ['Деньги ушли в закат', 'Просто минус'],
 };
-const pick = (list) => list[Math.floor(Math.random() * list.length)];
+// Подписи к своим пополнениям (видны в повторе операций).
+const TOPUP_LINES = ['Из своего кармана', 'Вложился сам', 'Подкинул в копилку'];
+const pick =(list) => list[Math.floor(Math.random() * list.length)];
 
 function truncate(text) {
   return text.length > MAX_MESSAGE ? `${text.slice(0, MAX_MESSAGE - 1)}…` : text;
@@ -74,13 +76,20 @@ function playSound(kind) {
 
 function buildAlert(event) {
   const isDonation = event.type === 'donation';
-  const box = el('div', `alert alert--${isDonation ? 'donation' : 'expense'}`);
+  const isPlus = isDonation || event.type === 'topup';
+  const box = el('div', `alert alert--${isPlus ? 'donation' : 'expense'}`);
   box.append(el('div', 'alert__rays'));
 
   if (isDonation) {
     box.append(
       el('div', 'alert__kicker kicker', '◆ новый донат'),
       el('div', 'alert__name', event.name),
+      el('div', 'alert__amount mega', `+${money(event.amount)}`),
+    );
+  } else if (event.type === 'topup') {
+    box.append(
+      el('div', 'alert__kicker kicker', '◆ свои деньги'),
+      el('div', 'alert__name', pick(TOPUP_LINES)),
       el('div', 'alert__amount mega', `+${money(event.amount)}`),
     );
   } else {
@@ -133,8 +142,12 @@ connect((event) => {
     queue.length = 0;
     return;
   }
-  // Свои пополнения алертом не показываем — они видны только в счётчике.
-  const wanted = event.type === 'donation' || (event.type === 'expense' && SHOW_EXPENSES);
+  // Живые свои пополнения алертом не показываем — они видны только в счётчике.
+  // А в повторе показываем: иначе баланс растёт «сам по себе».
+  const wanted =
+    event.type === 'donation' ||
+    (event.type === 'topup' && event.replay) ||
+    (event.type === 'expense' && SHOW_EXPENSES);
   if (!wanted) return;
   queue.push(event);
   runQueue();

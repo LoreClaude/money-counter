@@ -29,7 +29,7 @@ const EXPENSE_LINES = {
   other: ['Деньги ушли в закат', 'Просто минус'],
 };
 // Подписи к своим пополнениям.
-const TOPUP_LINES = ['Из своего кармана', 'Вложился сам', 'Подкинул в копилку'];
+const TOPUP_LINES = ['Заработал монетку', 'Насуетил', 'Нашёл деньгу'];
 const pick =(list) => list[Math.floor(Math.random() * list.length)];
 
 function truncate(text) {

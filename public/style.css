@@ -319,6 +319,11 @@ body {
 .heat[hidden] {
   display: none;
 }
+.hero__cta-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
 .hero__cta-hint {
   font-family: var(--mono);
   font-size: 0.8rem;

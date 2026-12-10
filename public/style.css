@@ -683,3 +683,59 @@ body {
   font-size: 0.75rem;
   color: var(--ink-faint);
 }
+
+/* Подсказка «оплата не откроется»: всплывает внизу экрана после нажатия «Подогреть». */
+.pay-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  z-index: 20;
+  transform: translateX(-50%);
+  width: min(32rem, calc(100% - 2rem));
+  padding: 1rem 3rem 1rem 1.25rem;
+  border: 1px solid var(--gold);
+  border-radius: 14px;
+  background: var(--panel-2);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.6), 0 0 24px rgb(230 182 79 / 0.25);
+  animation: pay-hint-in 0.3s ease-out;
+}
+.pay-hint[hidden] {
+  display: none;
+}
+.pay-hint__title {
+  margin: 0 0 0.35rem;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--gold-2);
+}
+.pay-hint__text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.pay-hint__close {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.5rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-dim);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.pay-hint__close:hover,
+.pay-hint__close:focus-visible {
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.06);
+}
+@keyframes pay-hint-in {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pay-hint { animation: none; }
+}

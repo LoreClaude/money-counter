@@ -54,7 +54,8 @@ export interface AppOptions {
 // подсунуть на страницу чужой код.
 const SECURITY_HEADERS = {
   'content-security-policy':
-    "default-src 'self'; img-src 'self' data:; media-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    // connect-src: кроме своего сервера — только проверка, доступна ли зрителю оплата CloudTips.
+    "default-src 'self'; connect-src 'self' https://api.cloudtips.ru; img-src 'self' data:; media-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
   'x-frame-options': 'DENY',

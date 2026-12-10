@@ -56,7 +56,51 @@ function renderDonate(url) {
     link.hidden = !url;
   }
   for (const block of document.querySelectorAll('[data-donate-block]')) block.hidden = !url;
+  donateUrl = url;
 }
+
+// ── Проверка доступности оплаты ────────────────────────
+// CloudTips не пускает часть сетей (чаще всего VPN): страница оплаты открывается,
+// но остаётся белой, потому что не отвечает её сервер данных. Узнать это можно
+// только из браузера самого зрителя, поэтому при нажатии «Подогреть» мы параллельно
+// стучимся на этот сервер. Ответ нам не важен — важно, ответил ли он вообще.
+// Если за 6 секунд ответа нет, показываем подсказку. Ссылка открывается в любом случае.
+
+const CLOUDTIPS_API = 'https://api.cloudtips.ru/';
+const CHECK_TIMEOUT_MS = 6000;
+let donateUrl = null;
+let checking = false;
+
+function isCloudTips(url) {
+  try {
+    const host = new URL(url).hostname;
+    return host === 'cloudtips.ru' || host.endsWith('.cloudtips.ru');
+  } catch {
+    return false;
+  }
+}
+
+async function checkPayment() {
+  if (checking || !donateUrl || !isCloudTips(donateUrl)) return;
+  checking = true;
+  try {
+    // mode: 'no-cors' — содержимое ответа нам не отдадут, но запрос завершится,
+    // если сервер ответил хоть чем-то. Ошибка или таймаут — сервер недоступен.
+    await fetch(CLOUDTIPS_API, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) });
+    $('payHint').hidden = true;
+  } catch {
+    $('payHint').hidden = false;
+  } finally {
+    checking = false;
+  }
+}
+
+document.addEventListener('click', (event) => {
+  if (event.target instanceof Element && event.target.closest('[data-donate]')) checkPayment();
+});
+$('payHintClose').addEventListener('click', () => {
+  $('payHint').hidden = true;
+});
 
 function renderSummary(summary) {
   const balance = $('balance');

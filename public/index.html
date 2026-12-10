@@ -100,6 +100,16 @@
 
     <footer class="footer">// данные обновляются автоматически</footer>
 
+    <!-- Подсказка, если страница оплаты у зрителя не откроется (обычно мешает VPN). -->
+    <div class="pay-hint" id="payHint" role="alert" hidden>
+      <p class="pay-hint__title">Похоже, оплата у вас не откроется</p>
+      <p class="pay-hint__text">
+        Сервис CloudTips не пускает часть сетей, чаще всего — VPN. Выключите VPN на минуту
+        или добавьте cloudtips.ru в исключения и нажмите «Подогреть» ещё раз.
+      </p>
+      <button class="pay-hint__close" type="button" id="payHintClose" aria-label="Закрыть подсказку">×</button>
+    </div>
+
     <script type="module" src="/app.js"></script>
   </body>
 </html>
